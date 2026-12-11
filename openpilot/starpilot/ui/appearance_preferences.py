@@ -27,13 +27,34 @@ class LeadInfoMode(IntEnum):
   DISTANCE = 1
   SPEED = 2
   RELATIVE_SPEED = 3
+  TIME_GAP = 4
 
 
-LEAD_INFO_LABELS = ("Off", "Distance", "Speed", "Relative speed")
+LEAD_INFO_LABELS = ("Off", "Distance", "Speed", "Relative speed", "Time gap")
+# Below walking pace a following time is meaningless, so the time gap shows nothing.
+TIME_GAP_MIN_SPEED_MPS = 1.0
+TIME_GAP_MAX_S = 10.0
+
+
+def format_time_gap(lead) -> str:
+  """Seconds until the car reaches where the lead is now, at its current speed."""
+  try:
+    distance, lead_speed, relative = float(lead.dRel), float(lead.vLead), float(lead.vRel)
+  except (AttributeError, TypeError, ValueError, OverflowError):
+    return ""
+  if not all(math.isfinite(value) for value in (distance, lead_speed, relative)):
+    return ""
+  ego_speed = lead_speed - relative
+  if ego_speed < TIME_GAP_MIN_SPEED_MPS:
+    return ""
+  gap = max(distance, 0.0) / ego_speed
+  return f"{TIME_GAP_MAX_S:.0f}+ s" if gap >= TIME_GAP_MAX_S else f"{gap:.1f} s"
 
 
 def format_lead_info(lead, mode: int, metric: bool | None) -> str:
-  """The lead's distance or speed for the text below the lead line; empty when there is nothing to show."""
+  """The lead's distance, speed or time gap for the text below the lead line; empty when there is nothing to show."""
+  if mode == LeadInfoMode.TIME_GAP:
+    return format_time_gap(lead) if lead is not None and lead.present and metric is not None else ""
   field = {LeadInfoMode.DISTANCE: "dRel", LeadInfoMode.SPEED: "vLead", LeadInfoMode.RELATIVE_SPEED: "vRel"}.get(mode)
   if lead is None or not lead.present or field is None or metric is None:
     return ""
@@ -128,7 +149,7 @@ def read_lead_info(params: Any) -> SavedLeadInfo:
     raw, readable = None, False
   if not flag.readable or not readable:
     return SavedLeadInfo(flag, raw, None, False)
-  if flag.value is None or raw not in (None, b"0", b"1", b"2", b"3"):
+  if flag.value is None or raw not in (None, b"0", b"1", b"2", b"3", b"4"):
     return SavedLeadInfo(flag, raw, None, True)
   if not flag.value:
     mode = LeadInfoMode.OFF

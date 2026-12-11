@@ -69,6 +69,9 @@ mounting position on actual hardware before treating a design as validated.
   the snapshot; the renderer in `onroad_gforce.py` only draws. It reuses
   messages the UI already receives, skips all work while disabled and is
   display-only. StarPort keeps its own layout without the meter.
+- Lead Info offers a Time gap choice: the lead's distance divided by your own
+  speed (`vLead - vRel`), hidden below 1 m/s and capped at "10+ s". It is saved
+  as `LeadInfoMode` 4; existing choices keep their ids.
 - `ui_state.py` in `selfdrive/ui` follows hardwared's effective started state.
   Physical ignition remains separate. Camera reception, model filters and
   transition updates must continue when a settled opaque settings page skips

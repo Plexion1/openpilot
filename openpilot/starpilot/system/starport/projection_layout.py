@@ -166,7 +166,7 @@ DISPLAY_DEFAULTS = {'blindSpotBorder': False, 'signalBorder': False, 'blindSpotC
                     'leadIndicator': False, 'leadInfo': 'Off', 'speedSources': False,
                     'speedSourcesCard': False, 'speedAlign': 'left', 'showMaxSpeed': True}
 # Lead info shown below the lead line, in LeadInfoMode order.
-LEAD_INFO_CHOICES = ('Off', 'Distance', 'Speed', 'Relative speed')
+LEAD_INFO_CHOICES = ('Off', 'Distance', 'Speed', 'Relative speed', 'Time gap')
 
 
 def projection_appearance(appearance, document):

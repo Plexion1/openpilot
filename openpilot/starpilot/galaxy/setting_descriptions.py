@@ -151,7 +151,7 @@ DESCRIPTIONS = {
   'HidePersonalityAlerts': 'Hides the alert shown when the driving personality changes on the comma and Android Auto.',
   'ShowBrakeStatus': 'Colors the steering wheel to show braking and acceleration.',
   'HideLeadMarker': 'Shows lines on the driving path for the lead vehicle and for planned stops.',
-  'LeadInfo': 'Shows the lead vehicle distance or speed below its line.',
+  'LeadInfo': 'Shows the lead vehicle distance, speed or time gap below its line.',
   'SignalMetrics': 'Shows an amber border for turn signals on comma 4.',
   'BlindSpotMetrics': 'Shows a red border for blind-spot warnings on comma 4.',
   'StarPilotDisplayPreferencesEnabled': 'Uses your configured screen brightness and display timeouts.',

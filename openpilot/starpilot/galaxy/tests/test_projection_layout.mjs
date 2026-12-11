@@ -135,7 +135,7 @@ assert.equal(OnroadLayoutPage.methods.projectionLeadInfoRow.call(leadVm).availab
 OnroadLayoutPage.methods.setProjectionDisplay.call(leadVm, "leadIndicator", "On")
 OnroadLayoutPage.methods.setProjectionLeadInfo.call(leadVm, "Speed")
 assert.deepEqual([leadVm.state.draft.leadIndicator, leadVm.state.draft.leadInfo], [true, "Speed"])
-assert.deepEqual(OnroadLayoutPage.methods.projectionLeadInfoRow.call(leadVm).choices, ["Off", "Distance", "Speed", "Relative speed"])
+assert.deepEqual(OnroadLayoutPage.methods.projectionLeadInfoRow.call(leadVm).choices, ["Off", "Distance", "Speed", "Relative speed", "Time gap"])
 OnroadLayoutPage.methods.setProjectionLeadInfo.call(leadVm, "Relative speed")
 assert.equal(leadVm.state.draft.leadInfo, "Relative speed")
 OnroadLayoutPage.methods.setProjectionLeadInfo.call(leadVm, "Both")

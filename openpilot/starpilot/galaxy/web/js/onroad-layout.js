@@ -866,7 +866,7 @@ export const OnroadLayoutPage = {
     leadColor() { return this.roadStyle.leadMarker || "#FFFFFFFF" },
     leadPreviewLabel() {
       return this.displayValue("HideLeadMarker") === "On" ?
-        ({ Distance: "82 ft", Speed: "42 mph", "Relative speed": "+4 mph" }[this.displayValue("LeadInfo")] || "") : ""
+        ({ Distance: "82 ft", Speed: "42 mph", "Relative speed": "+4 mph", "Time gap": "1.8 s" }[this.displayValue("LeadInfo")] || "") : ""
     },
     displayGroups() {
       const groups = []

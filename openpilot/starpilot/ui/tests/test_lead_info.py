@@ -159,6 +159,39 @@ class LeadInfoTests(unittest.TestCase):
     self.assertEqual(format_info(lead, 1, None), "")
     self.assertEqual(format_info(lead, 0, True), "")
 
+  def test_time_gap_uses_own_speed_and_hides_at_walking_pace(self):
+    # Own speed is the lead's speed minus the closing speed: 25 m behind at 20 m/s is 1.25 s.
+    closing = NS(present=True, dRel=25.0, vLead=15.0, vRel=-5.0)
+    self.assertEqual(format_lead_info(closing, LeadInfoMode.TIME_GAP, True), "1.2 s")
+    self.assertEqual(format_lead_info(closing, LeadInfoMode.TIME_GAP, False), "1.2 s")  # seconds in either unit system
+    self.assertEqual(format_lead_info(NS(present=True, dRel=40.0, vLead=20.0, vRel=0.0), LeadInfoMode.TIME_GAP, True), "2.0 s")
+    self.assertEqual(format_lead_info(NS(present=True, dRel=300.0, vLead=10.0, vRel=0.0), LeadInfoMode.TIME_GAP, True), "10+ s")
+    self.assertEqual(format_lead_info(NS(present=True, dRel=-1.0, vLead=10.0, vRel=0.0), LeadInfoMode.TIME_GAP, True), "0.0 s")
+    for stopped in (NS(present=True, dRel=8.0, vLead=0.0, vRel=0.0), NS(present=True, dRel=8.0, vLead=0.2, vRel=0.0),
+                    NS(present=True, dRel=8.0, vLead=0.0, vRel=2.0)):  # lead pulling away from a stopped car
+      self.assertEqual(format_lead_info(stopped, LeadInfoMode.TIME_GAP, True), "")
+    for invalid in (None, float("nan"), float("inf"), "bad"):
+      self.assertEqual(format_lead_info(NS(present=True, dRel=invalid, vLead=10.0, vRel=0.0), LeadInfoMode.TIME_GAP, True), "")
+      self.assertEqual(format_lead_info(NS(present=True, dRel=20.0, vLead=10.0, vRel=invalid), LeadInfoMode.TIME_GAP, True), "")
+    self.assertEqual(format_lead_info(NS(present=True, dRel=20.0, vLead=10.0), LeadInfoMode.TIME_GAP, True), "")
+    self.assertEqual(format_lead_info(NS(present=False, dRel=20.0, vLead=10.0, vRel=0.0), LeadInfoMode.TIME_GAP, True), "")
+    self.assertEqual(format_lead_info(closing, LeadInfoMode.TIME_GAP, None), "")
+    self.assertEqual(format_lead_info(None, LeadInfoMode.TIME_GAP, True), "")
+
+  def test_saves_time_gap_as_a_new_mode_and_starport_offers_it(self):
+    from openpilot.starpilot.system.starport.projection_layout import LEAD_INFO_CHOICES, comma_display
+    self.params.put_bool("HideLeadMarker", False, block=True)
+    self.assertIn("Time gap", self.row().choices)
+    self.assertTrue(self.choose("Time gap"))
+    self.assertEqual((self.raw("LeadInfo"), self.raw("LeadInfoMode")), (b"1", b"4"))
+    appearance = onroad_appearance(self.params)
+    self.assertEqual(appearance.lead_info_mode, LeadInfoMode.TIME_GAP)
+    self.assertEqual(comma_display(appearance)['leadInfo'], 'Time gap')
+    self.assertEqual(LEAD_INFO_CHOICES.index('Time gap'), LeadInfoMode.TIME_GAP)
+    # Existing saved ids are unchanged, so a Relative speed choice reads back exactly as before.
+    self.assertTrue(self.choose("Relative speed"))
+    self.assertEqual(self.raw("LeadInfoMode"), b"3")
+
 
 if __name__ == "__main__":
   unittest.main()
