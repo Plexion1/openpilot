@@ -446,7 +446,9 @@ def token_processes(token):
     try:
       if key in (path / 'environ').read_bytes().split(b'\0'):
         owned.append(int(path.name))
-    except (FileNotFoundError, ProcessLookupError):
+    # Vanished processes, and ones we cannot read (another user's, or a hardened
+    # init), cannot carry a token this tool handed to its own children.
+    except (FileNotFoundError, ProcessLookupError, PermissionError):
       pass
   return owned
 

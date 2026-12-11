@@ -32,6 +32,7 @@ def fixture(chestnut=None):
   vars(drive)['sm'] = Sources()
   drive.enabled = True
   drive.big_model_active = drive.big_model_chestnut = drive.big_model_failed = False
+  drive.toyota_dashboard_gap = False
   drive.events = Events()
   return drive
 

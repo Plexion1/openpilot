@@ -418,8 +418,9 @@ class LaneRuntimeTests(unittest.TestCase):
 
 
   def test_body_guard_rejects_incorrect_delay_rate_with_lateral_axis_still_active(self):
+    # SIMULATION relaxes SubMaster frequency checks, which this test exercises.
     with OpenpilotPrefix(), known_body_fixture(), mock.patch.dict(os.environ, {'LANE_CENTERING_REPLAY_RUNTIME': '0', 'REPLAY': '1',
-                                                         'AOL_REPLAY_RUNTIME': '0'}), \
+                                                         'AOL_REPLAY_RUNTIME': '0', 'SIMULATION': '0'}), \
          mock.patch('openpilot.selfdrive.controls.controlsd.messaging.PubMaster'):
       params = Params()
       _, tagged = ioniq_candidate()

@@ -47,6 +47,7 @@ class TestPredeploy(unittest.TestCase):
       self.assertNotIn('FAST', environment)
       self.assertNotIn('SKIP', environment)
       self.assertNotIn('PYTEST_ADDOPTS', environment)
+      self.assertNotIn('SIMULATION', environment)  # as in CI
       self.assertEqual(plan[:2], [('mapd-package', [sys.executable, 'tools/release/stage_mapd_provider.py',
                                                     '--source', str(run_local_tests.ROOT), '--require-tracked']),
                                  ('lint', ['bash', 'scripts/lint/lint.sh'])])
@@ -55,7 +56,7 @@ class TestPredeploy(unittest.TestCase):
       self.assertIn('opendbc_repo/opendbc/safety/tests/test_hyundai_ioniq6_long.py', plan[-1][1])
       return 9
     with tempfile.TemporaryDirectory() as temporary, \
-         patch.dict(os.environ, {'SP_HOST_RUNTIME': '1', 'FAST': '1', 'SKIP': 'ty', 'PYTEST_ADDOPTS': '--collect-only'}), \
+         patch.dict(os.environ, {'SP_HOST_RUNTIME': '1', 'FAST': '1', 'SKIP': 'ty', 'PYTEST_ADDOPTS': '--collect-only', 'SIMULATION': '1'}), \
          patch.object(run_local_tests, 'run', side_effect=invoke):
       self.assertEqual(run_local_tests.main(['--output', str(Path(temporary) / 'results')]), 9)
     self.assertFalse(Path(observed['PARAMS_ROOT']).exists())

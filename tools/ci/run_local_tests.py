@@ -106,7 +106,9 @@ def main(arguments=None):
     return result.returncode if result.returncode >= 0 else 128 - result.returncode
   environment = dict(os.environ, SCALE='1', RAYLIB_BACKEND='desktop' if platform.system() == 'Darwin' else 'headless',
                      FUZZ_SEED='0', PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
-  for key in ('FAST', 'RUN', 'SKIP', 'PYTEST_ADDOPTS', 'PYTEST_PLUGINS'):
+  # The dev runtime sets SIMULATION for running processes on a PC. CI runs these
+  # checks without it, and it relaxes the freshness and frequency rules they test.
+  for key in ('FAST', 'RUN', 'SKIP', 'PYTEST_ADDOPTS', 'PYTEST_PLUGINS', 'SIMULATION'):
     environment.pop(key, None)
   if args.full:
     return subprocess.call([sys.executable, 'tools/ci/run_predeploy.py', '--output', str(output),
