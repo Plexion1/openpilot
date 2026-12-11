@@ -244,6 +244,28 @@ export const LayoutWidgetPreview = {
           :font-size="profile === 'large' ? 48 : 21" font-weight="600"
           style="filter: drop-shadow(2px 2px 1px #000000aa)">{{ clock24Hour ? '18:00' : '12:00 PM' }}</text>
       </template>
+      <g v-else-if="widget.kind === 'gforce_meter'">
+        <rect x="1" y="1" :width="widget.width - 2" :height="widget.height - 2" :rx="widget.width * .1"
+          :fill="palette.cardFill" :stroke="palette.cardBorder" stroke-width="4" />
+        <g :transform="'translate(' + widget.width / 2 + ' ' + (18 + (widget.width - 48) / 2) + ')'" fill="none">
+          <circle v-for="ring in [1 / 3, 2 / 3, 1]" :key="ring" :r="(widget.width - 48) / 2 * ring"
+            stroke="#ffffff" :stroke-opacity="ring === 1 ? .43 : .22" stroke-width="3" />
+          <path :d="'M' + -(widget.width - 48) / 2 + ' 0H' + (widget.width - 48) / 2 + 'M0 ' + -(widget.width - 48) / 2 + 'V' + (widget.width - 48) / 2"
+            stroke="#ffffff" stroke-opacity=".18" stroke-width="2" />
+          <circle :cx="-(widget.width - 48) / 2 * .35" :cy="(widget.width - 48) / 2 * .2" r="14" fill="#9ed850" stroke="#ffffff" stroke-width="3" />
+        </g>
+        <text :x="widget.width / 2" :y="widget.width + 14" text-anchor="middle" font-size="46" font-weight="600">0.24<tspan font-size="26" fill-opacity=".6"> g</tspan></text>
+        <g font-size="15" font-weight="600" text-anchor="middle" fill-opacity=".6">
+          <text :x="12 + (widget.width - 24) / 6" :y="widget.width + 50">ACCEL</text>
+          <text :x="widget.width / 2" :y="widget.width + 50">BRAKE</text>
+          <text :x="widget.width - 12 - (widget.width - 24) / 6" :y="widget.width + 50">TURN</text>
+        </g>
+        <g font-size="24" font-weight="600" text-anchor="middle">
+          <text :x="12 + (widget.width - 24) / 6" :y="widget.width + 78" fill="#c3d342">0.24</text>
+          <text :x="widget.width / 2" :y="widget.width + 78" fill="#ffaf20">0.31</text>
+          <text :x="widget.width - 12 - (widget.width - 24) / 6" :y="widget.width + 78" fill="#e4c22b">0.27</text>
+        </g>
+      </g>
       <g v-else-if="widget.kind === 'now_playing' && widget.size === 'big'">
         <defs><linearGradient id="gx-np-wash" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a3a52" /><stop offset=".45" stop-color="#5a2350" /><stop offset="1" stop-color="#22143f" /></linearGradient></defs>
         <rect x="0" y="0" :width="widget.width" :height="widget.height" rx="40" fill="url(#gx-np-wash)" :fill-opacity="(widget.opacity ?? 85) / 100" />

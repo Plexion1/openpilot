@@ -11,7 +11,8 @@ from openpilot.starpilot.system.starport.projection_layout import (
   projection_customization, ProjectionLayoutSource,
   PROJECTION_WIDGETS, NAV_CARD, NAV_MAP, FAVORITE_WIDGETS, BOOKMARK_WIDGET, CAR_EXIT, ACTION_WIDGETS, placement_size,
 )
-from openpilot.starpilot.ui.onroad_customization import CLOCK_WIDGET, MODE_WIDGET, STOPPED_TIMER_WIDGET, default_document, customization_metadata, NAV_CARD_SIZE
+from openpilot.starpilot.ui.onroad_customization import (CLOCK_WIDGET, GFORCE_WIDGET, MODE_WIDGET, STOPPED_TIMER_WIDGET, default_document,
+                                                         customization_metadata, NAV_CARD_SIZE)
 from openpilot.starpilot.saved_document import commit_exact
 
 SCREEN = {'version': 1, 'width': 1280, 'height': 720, 'margin_width': 0,
@@ -393,7 +394,8 @@ class TestProjectionLayout(unittest.TestCase):
     self.assertEqual(converted['layouts']['large']['current_speed'], {'x': 640, 'y': 30, 'enabled': True})
     self.assertEqual(converted['layouts']['large']['cruise_limits'], {'x': 88, 'y': 75, 'enabled': True, 'scale': 100, 'opacity': 0})
     native = {key: value for key, value in converted['layouts']['large'].items() if key not in own}
-    self.assertEqual(native, {key: value for key, value in base['layouts']['large'].items() if key not in own})
+    self.assertNotIn(GFORCE_WIDGET, native)  # comma screen only
+    self.assertEqual(native, {key: value for key, value in base['layouts']['large'].items() if key not in (*own, GFORCE_WIDGET)})
     shift = document['canvas']['width'] - 1860
     self.assertEqual(converted['layouts']['large'][NAV_MAP], {**document['widgets'][NAV_MAP], 'x': document['widgets'][NAV_MAP]['x'] - shift})
     document['widgets']['current_speed']['x'] += 100

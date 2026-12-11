@@ -4,7 +4,7 @@ No message default, missing drive history, or old onroad message is presented as
 an observed value. This module has no transport construction or write path.
 """
 
-from openpilot.starpilot.ui.onroad_customization import STOPPED_TIMER_WIDGET, default_document, placement, read_customization
+from openpilot.starpilot.ui.onroad_customization import GFORCE_WIDGET, STOPPED_TIMER_WIDGET, default_document, placement, read_customization
 # Temporary old-route replay compatibility; remove with the marked hook below.
 from openpilot.starpilot.ui.old_starpilot_route_shim import speed_limit_fallback
 
@@ -54,6 +54,7 @@ from openpilot.starpilot.ui.onroad_state import (AlertSize, BorderSignals, Obser
 from openpilot.starpilot.ui.unified_speed_presentation import (displayed_adjusted_limit_mps, displayed_limit_mps,
                                                               positive, retaining_limit)
 from openpilot.starpilot.ui.onroad_stopped_timer import StoppedTimer
+from openpilot.starpilot.ui.gforce_state import GForceTracker, observe_gforce
 from openpilot.starpilot.speed_limits.vision.stop_observation import StopConfirmation
 from openpilot.starpilot.ui.onroad_lane_alerts import lateral_lane_alert
 from openpilot.starpilot.ui.onroad_camera import ReverseDriverCamera
@@ -378,6 +379,7 @@ class RuntimeSnapshotAdapter:
     self._slowdown_last = None
     self._drive_mode_notice = DriveModeNotice(ui_state.params)
     self._stopped_timer = StoppedTimer()
+    self._gforce = GForceTracker()
     self._replay_stopped_history = False
     self._developer_metrics = DeveloperMetrics()
     self._developer_delay = None
@@ -607,6 +609,10 @@ class RuntimeSnapshotAdapter:
       car_fresh=timer_car_fresh, standstill=timer_standstill, reverse=timer_reverse,
       enabled=timer_enabled and (getattr(ui, "replay_clock", None) is None or self._replay_stopped_history),
     )
+    # Only the Large UI has the meter; skip the work entirely while it is off.
+    gforce_enabled = stopped_timer_profile == "large" and placement(self._customization_value, "large", GFORCE_WIDGET)["enabled"]
+    gforce = self._gforce.step(observe_gforce(display_car, display_controls) if gforce_enabled else None,
+                               now_ns=now_ns, drive_key=drive_key, enabled=gforce_enabled)
     border_signals = (BorderSignals(bool(getattr(display_car, 'leftBlinker', False)),
                                     bool(getattr(display_car, 'rightBlinker', False)),
                                     bool(getattr(display_car, 'leftBlindspot', False)),
@@ -979,7 +985,7 @@ class RuntimeSnapshotAdapter:
                          conditional_perception=perception,
                          conditional_lead=conditional_lead_from_message(display_radar) if display_car_valid else None,
                          navigation=displayed_navigation,
-                         border_signals=border_signals, stopped_duration_s=stopped_duration,
+                         border_signals=border_signals, stopped_duration_s=stopped_duration, gforce=gforce,
                          reverse_driver_camera=reverse_driver_camera,
                          reversing=bool(reverse_source_fresh and timer_reverse),
                          stock_confidence_source_fresh=display_model is not None,

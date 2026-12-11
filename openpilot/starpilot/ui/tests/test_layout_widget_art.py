@@ -8,7 +8,7 @@ import pytest
 
 from openpilot.starpilot.ui.layout_preview_renderer import _png_rgba, _straight_rgba
 from openpilot.starpilot.ui.layout_preview_transport import _payload, validate_png, PreviewInvalid
-from openpilot.starpilot.ui.onroad_customization import RUNTIME_PREVIEW_WIDGETS, customization_metadata, default_document
+from openpilot.starpilot.ui.onroad_customization import GFORCE_WIDGET, RUNTIME_PREVIEW_WIDGETS, customization_metadata, default_document
 from openpilot.starpilot.ui.onroad_personality import PersonalityWidget
 
 
@@ -44,7 +44,8 @@ def test_widget_art_registry_is_shared_with_native_and_projection_metadata():
   for profile, ids in RUNTIME_PREVIEW_WIDGETS.items():
     assert metadata[profile]['runtimePreviewWidgets'] == list(ids)
     assert all(key in metadata[profile]['widgets'] for key in ids)
-  assert layout_metadata_for_viewport((2880, 1080))['runtimePreviewWidgets'] == list(dict.fromkeys((*RUNTIME_PREVIEW_WIDGETS['large'], *SPRITE_WIDGETS)))
+  native = [key for key in RUNTIME_PREVIEW_WIDGETS['large'] if key != GFORCE_WIDGET]  # the G-force meter is comma screen only
+  assert layout_metadata_for_viewport((2880, 1080))['runtimePreviewWidgets'] == list(dict.fromkeys((*native, *SPRITE_WIDGETS)))
 
 
 @pytest.mark.parametrize('profile', ['large', 'compact'])

@@ -61,6 +61,14 @@ mounting position on actual hardware before treating a design as validated.
   background and touch target stay fixed. Missing, invalid, stale, previous-drive
   or offroad carState samples render upright. No additional service subscription
   or polling is needed. Small UI and StarPort layouts are unchanged.
+- The Large UI G-force meter is an optional widget, off by default, in Galaxy's
+  comma layout editor. It plots longitudinal acceleration (carState `aEgo`) and
+  lateral acceleration (controlsState curvature × speed²) in a 0.6 g friction
+  circle with a 1.5 s trail and this drive's accel, brake and turn peaks.
+  `gforce_state.py` owns qualification, smoothing and drive-scoped peaks inside
+  the snapshot; the renderer in `onroad_gforce.py` only draws. It reuses
+  messages the UI already receives, skips all work while disabled and is
+  display-only. StarPort keeps its own layout without the meter.
 - `ui_state.py` in `selfdrive/ui` follows hardwared's effective started state.
   Physical ignition remains separate. Camera reception, model filters and
   transition updates must continue when a settled opaque settings page skips

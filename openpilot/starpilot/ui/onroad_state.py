@@ -14,6 +14,7 @@ from typing import Protocol
 
 from openpilot.starpilot.ui.presentation import Profile
 from openpilot.starpilot.ui.weather import WeatherReading
+from openpilot.starpilot.ui.gforce_state import GForceView
 from openpilot.starpilot.ui.large_speed_geometry import (GAP, HORIZON_ACTIVE_HEIGHT, HORIZON_CARD_HEIGHT, HORIZON_CARD_PAD_Y,
                                                          HORIZON_CARD_WIDTH, HORIZON_SIGN_SCALE, LIMIT_RECTS,
                                                          SOURCE_ROW_HEIGHT, confirmation_bounds, confirmation_buttons,
@@ -261,6 +262,7 @@ class OnroadState:
   slc_offset_schedule: OffsetSchedule | None = None
   speed_display_offset_percent: float = 0.0
   horizon_layout: bool = False
+  gforce: GForceView | None = None  # only while the G-force meter is shown
 
   @property
   def display_speed_mps(self) -> float | None:
@@ -285,6 +287,8 @@ class OnroadState:
     if self.model_confidence is not None and (not math.isfinite(self.model_confidence) or
                                                not 0 <= self.model_confidence <= 1):
       raise ValueError("Model confidence must be normalized")
+    if self.gforce is not None and not isinstance(self.gforce, GForceView):
+      raise ValueError("G-force reading must be a GForceView")
 
 
 
