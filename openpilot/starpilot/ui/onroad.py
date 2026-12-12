@@ -20,8 +20,8 @@ from openpilot.starpilot.ui.raylib import rl
 from openpilot.starpilot.ui.onroad_rear_fog import render_rear_fog
 from openpilot.starpilot.ui import clip
 from openpilot.system.ui.lib.application import gui_app
-from openpilot.starpilot.ui.onroad_customization import (CLOCK_WIDGET, GFORCE_WIDGET, MODE_WIDGET, NAV_CHIP_WIDGET, RAIL_WIDGETS, STOPPED_TIMER_WIDGET,
-                                                         placement, rgba, widget_order, widget_size)
+from openpilot.starpilot.ui.onroad_customization import (CLOCK_WIDGET, CONFIDENCE_WIDGET, GFORCE_WIDGET, MODE_WIDGET, NAV_CHIP_WIDGET, RAIL_WIDGETS,
+                                                         STOPPED_TIMER_WIDGET, placement, rgba, widget_order, widget_size)
 from openpilot.starpilot.ui.appearance_preferences import CameraViewChoice
 
 from openpilot.starpilot.ui.status_edge import StatusEdge
@@ -327,18 +327,26 @@ class OnroadView:
       self._weather_client = WeatherClient()
     render_weather(self.fonts, state, self._weather_client, center_shift)
 
-  def _gforce(self, state: OnroadState, right_shift: float = 0) -> None:
+  def _display_widget_visible(self, state: OnroadState, key: str, shift: float) -> bool:
+    """Display-only widgets give way to alerts, the driver and reverse cameras and SLC choices."""
     profile = self.fonts.profile
-    position = placement(state.customization, profile, GFORCE_WIDGET)
+    position = placement(state.customization, profile, key)
     if (not position["enabled"] or state.alert.size != AlertSize.NONE or
         state.appearance.camera_view == CameraViewChoice.DRIVER or state.reverse_driver_camera):
-      return
-    width, height = widget_size(state.customization, profile, GFORCE_WIDGET)
-    x, y = position["x"] + right_shift, position["y"]
-    if slc_action_occludes(profile, state, (x, y, x + width, y + height)):
-      return
-    from openpilot.starpilot.ui.onroad_gforce import render_gforce
-    render_gforce(self.fonts, state, right_shift)
+      return False
+    width, height = widget_size(state.customization, profile, key)
+    x, y = position["x"] + shift, position["y"]
+    return not slc_action_occludes(profile, state, (x, y, x + width, y + height))
+
+  def _gforce(self, state: OnroadState, right_shift: float = 0) -> None:
+    if self._display_widget_visible(state, GFORCE_WIDGET, right_shift):
+      from openpilot.starpilot.ui.onroad_gforce import render_gforce
+      render_gforce(self.fonts, state, right_shift)
+
+  def _confidence(self, state: OnroadState, center_shift: float = 0) -> None:
+    if self._display_widget_visible(state, CONFIDENCE_WIDGET, center_shift):
+      from openpilot.starpilot.ui.onroad_confidence import render_confidence
+      render_confidence(self.fonts, state, center_shift)
 
   def _ordered_widgets(self, content, state, *, driver_camera=False, stock_layer=None, only_widget=None):
     profile = str(self.fonts.profile)
@@ -374,6 +382,8 @@ class OnroadView:
           submit("network_signal", lambda: signal.render(state))
       if GFORCE_WIDGET in state.customization["layouts"]["large"]:
         submit(GFORCE_WIDGET, lambda: self._gforce(state, width - 1860))
+      if CONFIDENCE_WIDGET in state.customization["layouts"]["large"]:
+        submit(CONFIDENCE_WIDGET, lambda: self._confidence(state, (width - 1860) / 2))
       if "car_exit" in state.customization["layouts"]["large"]:
         if exit_layer := getattr(self, "projection_exit_layer", None):
           submit("car_exit", lambda: exit_layer(state))
@@ -507,6 +517,8 @@ class OnroadView:
         self._weather(state, right_shift / 2)
         if GFORCE_WIDGET in state.customization["layouts"]["large"]:
           self._gforce(state, right_shift)
+        if CONFIDENCE_WIDGET in state.customization["layouts"]["large"]:
+          self._confidence(state, right_shift / 2)
         if exit_layer := getattr(self, "projection_exit_layer", None):
           exit_layer(state)
       if not ordered and manual_slc_confirmation(self.fonts.profile, state):

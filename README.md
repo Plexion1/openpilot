@@ -33,7 +33,8 @@ Find supported hardware, installation steps, and settings in the [StarPilot wiki
 * Always On Lateral keeps steering assistance available independently of adaptive cruise on supported vehicles.
 * Speed Limit Controller uses dashboard, map, or vision data. Curve Speed Controller learns from how you take curves.
 * Driving Profiles and Traffic Mode, adjustable alert volume, and vehicle-specific tuning.
-* Optional on-road G-force meter, and a Lead Info time gap that shows how many seconds you are following behind.
+* Optional on-road G-force meter and model confidence meter, and a Lead Info time gap that shows how many seconds you are
+  following behind.
 * Bluetooth keyboards, controllers, and steering wheel remotes.
 * Sentry Mode records motion while parked. V-ASM uses the driver-facing camera to detect vehicles alongside the car.
 

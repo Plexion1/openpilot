@@ -259,6 +259,16 @@ _gforce["note"] = ("How hard the car is speeding up, braking and turning, with t
                    "Green is gentle, amber firm and red harsh. Display only; it never changes how the car drives.")
 PROFILES["large"]["widgets"][GFORCE_WIDGET] = _gforce
 
+CONFIDENCE_WIDGET = "confidence_meter"
+CONFIDENCE_SIZE = (420, 126)
+_confidence = _widget("Model confidence", CONFIDENCE_WIDGET, *CONFIDENCE_SIZE, 720, 40)  # top center, in the sky
+_confidence["default"]["enabled"] = False
+_confidence["note"] = ("How sure the driving model is that it will not need you, with the last 12 seconds and its steering " +
+                       "and braking halves. Green is confident, amber cautious and red unsure. Display only.")
+PROFILES["large"]["widgets"][CONFIDENCE_WIDGET] = _confidence
+# Comma-screen widgets that StarPort's Android Auto layout leaves out.
+NATIVE_ONLY_WIDGETS = (GFORCE_WIDGET, CONFIDENCE_WIDGET)
+
 JETLINK_WIDGET = "jetlink_status"
 JETLINK_SIZE = (420, 100)
 JETLINK_OPACITY = (0, 100, 85)  # percent: min, max, default
@@ -323,7 +333,8 @@ for _profile, _geometry in {"large": (112, 70, 165, 294), "compact": (45, 28, 22
 ROAD_BASE_WIDTH = 1860
 SIDEBAR_EXTRA = 300
 ANCHOR_SHIFT = {"steering_wheel": 1.0, "pip_right": 1.0, NAV_CARD_WIDGET: 1.0, NAV_MAP_WIDGET: 1.0, GFORCE_WIDGET: 1.0,
-                "current_speed": .5, "torque_bar": .5, MODE_WIDGET: .5, CLOCK_WIDGET: .5, WEATHER_WIDGET: .5}
+                "current_speed": .5, "torque_bar": .5, MODE_WIDGET: .5, CLOCK_WIDGET: .5, WEATHER_WIDGET: .5,
+                CONFIDENCE_WIDGET: .5}
 for _key, _widget_data in PROFILES["large"]["widgets"].items():
   if _key in ANCHOR_SHIFT:
     _widget_data["anchorShift"] = ANCHOR_SHIFT[_key]
@@ -333,7 +344,7 @@ for _key, _widget_data in PROFILES["large"]["widgets"].items():
 # Older documents retain every saved placement and gain this independent widget.
 OPTIONAL_WIDGETS = frozenset({WEATHER_WIDGET, MODE_WIDGET, CLOCK_WIDGET, STOPPED_TIMER_WIDGET, CEM_GAUGE_WIDGET,
                               NAV_CARD_WIDGET, NAV_CHIP_WIDGET, NAV_MAP_WIDGET, JETLINK_WIDGET, SIGNAL_WIDGET, UNIDEN_WIDGET, "rear_fog",
-                              GFORCE_WIDGET})
+                              GFORCE_WIDGET, CONFIDENCE_WIDGET})
 
 # The torque arc grows when the developer sidebar closes; protect both road widths.
 _torque = PROFILES['large']['widgets']['torque_bar']
@@ -348,7 +359,7 @@ _torque['confirmationObstacle'] = {
 # These editor sprites use the runtime components and their canonical assets/fonts.
 RUNTIME_PREVIEW_WIDGETS = {
   "large": (WEATHER_WIDGET, "torque_bar", "current_speed", "cruise_limits", CEM_GAUGE_WIDGET, "steering_wheel", "following_distance",
-            "driver_monitor", "rear_fog", MODE_WIDGET, CLOCK_WIDGET, GFORCE_WIDGET),
+            "driver_monitor", "rear_fog", MODE_WIDGET, CLOCK_WIDGET, GFORCE_WIDGET, CONFIDENCE_WIDGET),
   "compact": (WEATHER_WIDGET, "max_speed", "speed_limit", "steering_wheel", "conditional_mode", "following_distance",
               "model_confidence", "driver_monitor", "rear_fog", MODE_WIDGET, CLOCK_WIDGET),
 }
@@ -360,6 +371,7 @@ WIDGET_COLORS = {
     CLOCK_WIDGET: {"text": "#FFFFFFFF"},
     WEATHER_WIDGET: {"cardFill": "#0F0D17CC", "cardBorder": "#C7AEF744", "text": "#F5F2FCFF"},
     GFORCE_WIDGET: {"cardFill": "#0F0D17CC", "cardBorder": "#C7AEF744", "text": "#F5F2FCFF"},
+    CONFIDENCE_WIDGET: {"cardFill": "#0F0D17CC", "cardBorder": "#C7AEF744", "text": "#F5F2FCFF"},
     CEM_GAUGE_WIDGET: {},
     UNIDEN_WIDGET: {"cardFill": "#10191FFF", "cardBorder": "#9D72FFFF", "text": None},
     "current_speed": {"text": None},
@@ -400,7 +412,7 @@ DEFAULT_WIDGET_ORDER = {
   "large": (NAV_MAP_WIDGET, "cruise_limits", CEM_GAUGE_WIDGET, "current_speed",
             "steering_wheel", "torque_bar", "following_distance", "driver_monitor", MODE_WIDGET, CLOCK_WIDGET, WEATHER_WIDGET,
             STOPPED_TIMER_WIDGET, NAV_CARD_WIDGET, JETLINK_WIDGET, SIGNAL_WIDGET, UNIDEN_WIDGET, "rear_fog", GFORCE_WIDGET,
-            "pip_left", "pip_right"),
+            CONFIDENCE_WIDGET, "pip_left", "pip_right"),
   "compact": ("speed_limit", "max_speed", "steering_wheel", "torque_bar",
               "driver_monitor", *RAIL_WIDGETS, MODE_WIDGET, CLOCK_WIDGET, WEATHER_WIDGET,
               STOPPED_TIMER_WIDGET, NAV_CARD_WIDGET, NAV_CHIP_WIDGET, "rear_fog", "pip_left"),

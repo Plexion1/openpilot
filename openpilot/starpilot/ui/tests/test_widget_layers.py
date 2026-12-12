@@ -6,7 +6,8 @@ from typing import Any
 import pytest
 
 from openpilot.starpilot.ui.onroad_customization import (
-  CLOCK_WIDGET, DEFAULT_WIDGET_ORDER, GFORCE_WIDGET, MODE_WIDGET, PROFILES, customization_metadata, decode_document, default_document, validate_document,
+  CLOCK_WIDGET, CONFIDENCE_WIDGET, DEFAULT_WIDGET_ORDER, GFORCE_WIDGET, MODE_WIDGET, NATIVE_ONLY_WIDGETS, PROFILES, customization_metadata,
+  decode_document, default_document, validate_document,
 )
 from openpilot.starpilot.system.starport.projection_layout import (
   CAR_EXIT, default_layout_for_viewport, decode_layout_for_viewport, layout_metadata_for_viewport, projection_customization,
@@ -58,7 +59,7 @@ def test_projection_order_is_independent_from_native_and_survives_decode():
 def test_legacy_projection_order_adds_upstream_mode_widget():
   projection = default_layout_for_viewport((2880, 1080))
   projection['widgets'].pop(MODE_WIDGET)
-  projection['widgetOrder'] = [key for key in DEFAULT_WIDGET_ORDER['large'] if key not in (MODE_WIDGET, 'jetlink_status', GFORCE_WIDGET)]
+  projection['widgetOrder'] = [key for key in DEFAULT_WIDGET_ORDER['large'] if key not in (MODE_WIDGET, 'jetlink_status', *NATIVE_ONLY_WIDGETS)]
   migrated = validate_layout_for_viewport(projection, (2880, 1080))
   assert migrated['widgets'][MODE_WIDGET]['enabled'] is False
   assert migrated['widgetOrder'] == [*projection['widgetOrder'], MODE_WIDGET, 'nav_home', 'nav_work',
@@ -110,7 +111,7 @@ def test_renderer_dispatches_each_widget_in_saved_order(profile, viewport):
   source = Path(__file__).parents[1] / 'onroad.py'
   tree = ast.parse(source.read_text())
   method = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == '_ordered_widgets')
-  namespace: dict[str, Any] = {'CLOCK_WIDGET': CLOCK_WIDGET, 'GFORCE_WIDGET': GFORCE_WIDGET, 'MODE_WIDGET': MODE_WIDGET,
+  namespace: dict[str, Any] = {'CLOCK_WIDGET': CLOCK_WIDGET, 'GFORCE_WIDGET': GFORCE_WIDGET, 'CONFIDENCE_WIDGET': CONFIDENCE_WIDGET, 'MODE_WIDGET': MODE_WIDGET,
                              'NAV_CHIP_WIDGET': NAV_CHIP_WIDGET, 'placement': placement, 'widget_order': widget_order,
                              'RAIL_WIDGETS': RAIL_WIDGETS, 'STOPPED_TIMER_WIDGET': STOPPED_TIMER_WIDGET,
                              'render_rear_fog': lambda *args: seen.append('rear_fog'), 'compact_wheel_warning': lambda state: False,
@@ -128,6 +129,7 @@ def test_renderer_dispatches_each_widget_in_saved_order(profile, viewport):
   view._weather = lambda *args: seen.append('weather')
   view._stopped_timer = lambda *args: seen.append(STOPPED_TIMER_WIDGET)
   view._gforce = lambda *args: seen.append(GFORCE_WIDGET)
+  view._confidence = lambda *args: seen.append(CONFIDENCE_WIDGET)
   for attr, key in [('unified_speed', 'cruise_limits'), ('current_speed', 'current_speed'), ('cem_gauge', 'cem_gauge'),
                     ('steering_wheel', 'steering_wheel'), ('torque_bar', 'torque_bar')]:
     setattr(view, attr, NS(render=lambda *args, key=key: seen.append(key)))

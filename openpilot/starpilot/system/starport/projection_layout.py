@@ -6,7 +6,7 @@ from pathlib import Path
 
 from openpilot.starpilot.system.starport.identity import DATA_DIR
 from openpilot.starpilot.system.starport.display_profile import screen_geometry
-from openpilot.starpilot.ui.onroad_customization import (CEM_GAUGE_WIDGET, CLOCK_WIDGET, GFORCE_WIDGET, JETLINK_WIDGET, MODE_WIDGET,
+from openpilot.starpilot.ui.onroad_customization import (CEM_GAUGE_WIDGET, CLOCK_WIDGET, JETLINK_WIDGET, MODE_WIDGET, NATIVE_ONLY_WIDGETS,
                                                          SIGNAL_OPACITY, SIGNAL_WIDGET,
                                                          SIGNAL_SCALE_RANGE, SIGNAL_SIZES, UNIDEN_WIDGET, UNIDEN_DISPLAY_FIELDS, scaled_size, uniden_display,
                                                          STOPPED_TIMER_WIDGET, WEATHER_WIDGET, CEM_GAUGE_FRAME, CEM_GAUGE_INSET, MAP_MIN_SIZE, NAV_CARD_SIZE,
@@ -79,9 +79,10 @@ def layout_metadata_for_viewport(viewport):
   profile.pop('inputZonePriority', None)
   widgets = profile['widgets']
   widgets.pop(JETLINK_WIDGET)  # Big-screen only for now
-  widgets.pop(GFORCE_WIDGET)  # comma screen only
-  profile['widgetOrder'] = [key for key in profile['widgetOrder'] if key not in (JETLINK_WIDGET, GFORCE_WIDGET)]
-  profile['runtimePreviewWidgets'] = [key for key in profile['runtimePreviewWidgets'] if key != GFORCE_WIDGET]
+  for key in NATIVE_ONLY_WIDGETS:  # comma screen only
+    widgets.pop(key)
+  profile['widgetOrder'] = [key for key in profile['widgetOrder'] if key != JETLINK_WIDGET and key not in NATIVE_ONLY_WIDGETS]
+  profile['runtimePreviewWidgets'] = [key for key in profile['runtimePreviewWidgets'] if key not in NATIVE_ONLY_WIDGETS]
   for widget in widgets.values():
     for field in ('bounds', 'anchorShift', 'expandable', 'rotateToggle', 'horizonHome'):
       widget.pop(field, None)

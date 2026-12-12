@@ -69,6 +69,15 @@ mounting position on actual hardware before treating a design as validated.
   the snapshot; the renderer in `onroad_gforce.py` only draws. It reuses
   messages the UI already receives, skips all work while disabled and is
   display-only. StarPort keeps its own layout without the meter.
+- The Large UI model confidence meter is an optional widget, off by default,
+  at the top center. It shows the chance the driving model expects no steering
+  override and no brake disengagement (modelV2 `disengagePredictions`; the
+  overall value is their product, as on the Small UI ball), a 12 s history with
+  the 50% and 20% thresholds, and the steer and brake halves. The orb is
+  colored only while steering is engaged; it reads STANDBY or OVERRIDE
+  otherwise. `confidence_state.py` owns qualification, filtering and the
+  drive-scoped history; `onroad_confidence.py` only draws. StarPort keeps its
+  own layout without it (`NATIVE_ONLY_WIDGETS`).
 - Lead Info offers a Time gap choice: the lead's distance divided by your own
   speed (`vLead - vRel`), hidden below 1 m/s and capped at "10+ s". It is saved
   as `LeadInfoMode` 4; existing choices keep their ids.

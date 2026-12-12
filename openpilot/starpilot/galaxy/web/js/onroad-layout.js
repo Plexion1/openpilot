@@ -266,6 +266,30 @@ export const LayoutWidgetPreview = {
           <text :x="widget.width - 12 - (widget.width - 24) / 6" :y="widget.width + 78" fill="#e4c22b">0.27</text>
         </g>
       </g>
+      <g v-else-if="widget.kind === 'confidence_meter'">
+        <rect x="1" y="1" :width="widget.width - 2" :height="widget.height - 2" :rx="Math.min(widget.width, widget.height) * .1"
+          :fill="palette.cardFill" :stroke="palette.cardBorder" stroke-width="4" />
+        <circle cx="58" cy="50" r="36" fill="#00e896" fill-opacity=".19" />
+        <circle cx="58" cy="50" r="30" fill="#00e896" stroke="#ffffff" stroke-opacity=".43" stroke-width="3" />
+        <text x="58" y="104" text-anchor="middle" font-size="15" font-weight="600" fill="#00e896">CONFIDENT</text>
+        <text x="118" y="50" font-size="44" font-weight="600">86%</text>
+        <g :transform="'translate(236 20) scale(' + (widget.width - 254) + ' 46)'" fill="none">
+          <path d="M0 .5H1M0 .8H1" stroke="#ffffff" stroke-opacity=".16" stroke-width=".02" vector-effect="non-scaling-stroke" />
+          <path d="M0.000 0.200 L0.021 0.176 L0.043 0.153 L0.064 0.132 L0.085 0.114 L0.106 0.099 L0.128 0.088 L0.149 0.082 L0.170 0.080 L0.191 0.083 L0.213 0.091 L0.234 0.103 L0.255 0.119 L0.277 0.138 L0.298 0.160 L0.319 0.183 L0.340 0.207 L0.362 0.231 L0.383 0.253 L0.404 0.273 L0.426 0.291 L0.447 0.305 L0.468 0.314 L0.489 0.319 L0.511 0.320 L0.532 0.315 L0.553 0.306 L0.574 0.293 L0.596 0.276 L0.617 0.256 L0.638 0.614 L0.660 0.590 L0.681 0.566 L0.702 0.543 L0.723 0.141 L0.745 0.121 L0.766 0.105 L0.787 0.092 L0.809 0.084 L0.830 0.080 L0.851 0.081 L0.872 0.087 L0.894 0.097 L0.915 0.112 L0.936 0.130 L0.957 0.151 L0.979 0.173 L1.000 0.197" stroke="#00e896" stroke-width="3" vector-effect="non-scaling-stroke" />
+        </g>
+        <g font-size="15" font-weight="600" fill-opacity=".6">
+          <text x="118" y="92">STEER</text>
+          <text :x="118 + (widget.width - 136) / 2" y="92">BRAKE</text>
+        </g>
+        <g font-size="20" font-weight="600" text-anchor="end" fill="#00e896">
+          <text :x="118 + (widget.width - 136) / 2 - 16" y="94">93%</text>
+          <text :x="widget.width - 34" y="94">92%</text>
+        </g>
+        <rect x="118" y="104" :width="(widget.width - 136) / 2 - 16" height="6" rx="3" fill="#ffffff" fill-opacity=".14" />
+        <rect x="118" y="104" :width="((widget.width - 136) / 2 - 16) * .93" height="6" rx="3" fill="#00e896" />
+        <rect :x="118 + (widget.width - 136) / 2" y="104" :width="(widget.width - 136) / 2 - 16" height="6" rx="3" fill="#ffffff" fill-opacity=".14" />
+        <rect :x="118 + (widget.width - 136) / 2" y="104" :width="((widget.width - 136) / 2 - 16) * .92" height="6" rx="3" fill="#00e896" />
+      </g>
       <g v-else-if="widget.kind === 'now_playing' && widget.size === 'big'">
         <defs><linearGradient id="gx-np-wash" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a3a52" /><stop offset=".45" stop-color="#5a2350" /><stop offset="1" stop-color="#22143f" /></linearGradient></defs>
         <rect x="0" y="0" :width="widget.width" :height="widget.height" rx="40" fill="url(#gx-np-wash)" :fill-opacity="(widget.opacity ?? 85) / 100" />
