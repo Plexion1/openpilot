@@ -148,4 +148,5 @@ def intensity_rgb(total_g: float) -> tuple[int, int, int]:
     start, end, amount = FIRM_RGB, HARSH_RGB, (total_g - FIRM_G) / (HARSH_G - FIRM_G)
   else:
     return HARSH_RGB
-  return tuple(round(a + amount * (b - a)) for a, b in zip(start, end, strict=True))  # type: ignore[return-value]
+  red, green, blue = (round(a + amount * (b - a)) for a, b in zip(start, end, strict=True))
+  return red, green, blue

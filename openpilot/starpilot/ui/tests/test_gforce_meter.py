@@ -109,7 +109,7 @@ class TestTracker:
       assert view is not None and view.peak_accel_g == 0
     tracker = GForceTracker()
     self.step(tracker, 1_000 * MS, GForceSample(.3 * STANDARD_GRAVITY, 0., 10.))
-    assert self.step(tracker, 500 * MS) is None  # replay seeked backwards
+    assert self.step(tracker, 500 * MS) is None  # replay jumped backwards
     view = self.step(tracker, 550 * MS)
     assert view is not None and view.peak_accel_g == 0
 
