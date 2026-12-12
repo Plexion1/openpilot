@@ -385,7 +385,7 @@ class FeatureSettingsOwner:
     return capability(self)
 
   def _gm_stop_capability(self, key: str) -> tuple | None:
-    from opendbc.car.gm.values import CAR
+    from opendbc.car.gm.values import CAR, is_volt_flashed_profile
     from openpilot.starpilot.vehicle_selection import read_selection
     cp = self.vehicle_params()
     try:
@@ -393,6 +393,10 @@ class FeatureSettingsOwner:
       if key == "GMAutoHold":
         identities.add(CAR.BUICK_LACROSSE)
       if key not in ("VoltSNG", "GMAutoHold", "VoltOnePedalMode") or cp is None or cp.brand != "gm" or cp.carFingerprint not in identities:
+        return None
+      # A flashed-ECM Volt has no stock cruise: StarPilot already holds it at stops and
+      # pulls away itself, and none of these controller options apply to it.
+      if is_volt_flashed_profile(cp):
         return None
       selection = read_selection(self.params)
       if not selection.readable or not selection.valid:

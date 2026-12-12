@@ -127,6 +127,40 @@ class TestGMPitchStartupAndSettings(unittest.TestCase):
           current.parked = False
           self.assertFalse(owner.apply(replace(change, confirmation=True)))
 
+  def test_flashed_volt_hides_stop_options_that_cannot_apply(self):
+    from opendbc.car.gm.tests.test_volt_flashed_obd import params as flashed_params
+    from opendbc.car.gm.values import is_volt_flashed_profile
+    from openpilot.starpilot.vehicle_selection import encode
+    from openpilot.starpilot.ui.feature_settings_state import FeaturePage
+    Path(self.saved.get_param_path('VehicleSelection')).write_bytes(encode(str(CAR.CHEVROLET_VOLT)))
+    keys = ("VoltSNG", "GMAutoHold", "VoltOnePedalMode")
+    for alpha in (False, True):
+      with self.subTest(alpha=alpha):
+        cp = flashed_params(alpha=alpha)
+        self.assertTrue(is_volt_flashed_profile(cp))
+        _, owner, _ = self.settings(cp)
+        rows = owner.snapshot(FeaturePage.VEHICLE, parked=True, system_long=False, lateral_context=False, metric=False).rows
+        self.assertFalse([row.key for row in rows if row.key in keys])
+        self.assertTrue(all(owner._gm_stop_capability(key) is None for key in keys))
+
+  def test_saved_stop_options_keep_a_flashed_volt_in_its_own_profile(self):
+    # A value saved before the options were hidden (or by an older build) must not change the car's safety word.
+    from opendbc.car.gm.tests.test_volt_flashed_obd import params as flashed_params
+    from opendbc.car.gm.values import is_volt_flashed_profile
+    keys = ("VoltSNG", "GMAutoHold", "VoltOnePedalMode")
+    for alpha in (False, True):
+      for saved in ((), *((key,) for key in keys), keys):
+        with self.subTest(alpha=alpha, saved=saved), tempfile.TemporaryDirectory() as root:
+          settings = Params(root)
+          for key in saved:
+            settings.put_bool(key, True, block=True)
+          preferences = VehicleStartupPreferences.read(settings, enabled=True)
+          cp = preferences.prepare(flashed_params(alpha=alpha))
+          preferences.finalize(cp)
+          self.assertTrue(is_volt_flashed_profile(cp))
+          self.assertEqual(cp.safetyConfigs[0].safetyParam, 0xC004)
+          self.assertEqual(cp.openpilotLongitudinalControl, alpha)
+
   def test_native_typed_key_default_and_read_write(self):
     from openpilot.common.params import ParamKeyType
     self.assertEqual(self.saved.get_type('LongPitch'), ParamKeyType.BOOL)

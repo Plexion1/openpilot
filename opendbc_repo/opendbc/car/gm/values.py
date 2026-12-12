@@ -217,7 +217,8 @@ def apply_volt_one_pedal(cp: CarParams, enabled: bool, auto_hold_enabled: bool) 
     if profile.longitudinal:
       cp.safetyConfigs[0].safetyParam = volt_camera_pedal_word(profile, auto_hold_enabled, enabled)
     return
-  if not is_volt_longitudinal(cp) or cp.transmissionType != CarParams.TransmissionType.direct:
+  # A flashed ECM has no one-pedal or hold word: rewriting its word would only drop it out of its own profile.
+  if not is_volt_longitudinal(cp) or is_volt_flashed_profile(cp) or cp.transmissionType != CarParams.TransmissionType.direct:
     return
   cp.safetyConfigs[0].safetyParam = gm_control_word(cp)
   apply_gm_auto_hold(cp, enabled or auto_hold_enabled)
@@ -345,6 +346,9 @@ def apply_gm_auto_hold(cp: CarParams, enabled: bool) -> None:
     return
   if is_volt_camera_removed(cp, longitudinal=True):
     cp.safetyConfigs[0].safetyParam = (0xC1D3 if cp.flags & GMFlags.NO_ACCELERATOR_POS_MSG else 0xC1D1) if enabled else 0xC151
+    return
+  # A flashed ECM holds at stops itself; the hold bit belongs to the radar gateway word and would leave it unrecognized.
+  if is_volt_flashed_profile(cp):
     return
   if (is_volt_gateway_profile(cp) or is_volt_ascm_longitudinal(cp) or is_volt_camera_longitudinal(cp) or
       is_volt_sdgm_profile(cp, longitudinal=True) or is_lacrosse_gateway_profile(cp)):

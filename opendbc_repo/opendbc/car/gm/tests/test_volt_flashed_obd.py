@@ -91,6 +91,20 @@ def test_flashed_be_rejects_unqualified_layout(bus, address, length):
   assert cp.safetyConfigs[0].safetyModel == structs.CarParams.SafetyModel.noOutput
 
 
+@pytest.mark.parametrize("flashed_be", [False, True])
+@pytest.mark.parametrize("alpha", [False, True])
+@pytest.mark.parametrize("hold,one_pedal", [(True, False), (False, True), (True, True)])
+def test_hold_and_one_pedal_choices_leave_the_flashed_word_alone(flashed_be, alpha, hold, one_pedal):
+  from opendbc.car.gm.values import apply_gm_auto_hold, apply_volt_one_pedal
+  cp = (CarInterface.get_params(CAR.CHEVROLET_VOLT_FLASHED, flashed_be_fingerprint(), [], alpha, False, False)
+        if flashed_be else params(alpha))
+  word = int(cp.safetyConfigs[0].safetyParam)
+  apply_gm_auto_hold(cp, hold)
+  apply_volt_one_pedal(cp, one_pedal, hold)
+  assert int(cp.safetyConfigs[0].safetyParam) == word
+  assert is_volt_flashed_profile(cp) and cp.openpilotLongitudinalControl == alpha
+
+
 @pytest.mark.parametrize(
   'analog,foot,regen,gas', [(0, False, False, False), (8, False, False, False), (0, True, False, False), (0, False, True, False), (0, False, False, True)]
 )
