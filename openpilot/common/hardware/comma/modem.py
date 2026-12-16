@@ -489,13 +489,19 @@ class Modem:
 
     reg = self._parse_reg(v)
     greg = self._parse_reg(self._atv("AT+CGREG?", "+CGREG:") or "")
-    logging.debug(f"creg={reg} cgreg={greg} roaming_allowed={self._roaming_allowed}")
+    # LTE reports its registration in +CEREG. +CREG is the voice and SMS side: it stays "searching" when the network
+    # takes only the data part of the attach, as it can for a data-only roaming SIM like comma prime's with 2G/3G gone.
+    ereg = self._parse_reg(self._atv("AT+CEREG?", "+CEREG:") or "")
+    logging.debug(f"creg={reg} cgreg={greg} cereg={ereg} roaming_allowed={self._roaming_allowed}")
+    registered = ereg in ("home", "roaming") or (reg in ("home", "roaming") and greg in ("home", "roaming"))
+    if ereg in ("home", "roaming"):
+      reg = ereg
 
     if reg == "roaming" and not self._roaming_allowed:
       self._publish_state(registration=reg)
       return State.SEARCHING
 
-    if reg in ("home", "roaming") and greg in ("home", "roaming"):
+    if registered:
       self._publish_state(registration=reg)
       if self._is_cellular_disabled():
         return State.SEARCHING
