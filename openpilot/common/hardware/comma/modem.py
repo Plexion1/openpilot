@@ -118,6 +118,19 @@ def _answers_at(port: str, timeout: float = 0.3) -> bool:
   return False
 
 
+def _lock(fd: int, wait: float) -> bool:
+  """Take the AT port lock, trying for up to `wait` seconds. False if another process still holds it."""
+  deadline = time.monotonic() + wait
+  while True:
+    try:
+      fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+      return True
+    except OSError:
+      if time.monotonic() >= deadline:
+        return False
+      time.sleep(0.05)
+
+
 class State(Enum):
   INITIALIZING = "INITIALIZING"
   SEARCHING = "SEARCHING"
@@ -127,6 +140,18 @@ class State(Enum):
 
 
 STATE_WAIT = 1.0  # seconds to wait after each state handler returns
+
+# Initialization waits this long for qcomgpsd or the LPA to let go of the AT port: skipping a command there drops
+# it without a retry (the APN, the EG25 setup), where everywhere else the next poll sends it again.
+INIT_LOCK_WAIT = 30.0
+
+# Parked this long without data, reset the modem. It doesn't retry by itself after a SIM it didn't see at boot or
+# a reject that latched (3GPP TS 24.301 5.5.1.2.5), and nothing else here powers it back on once it's off USB.
+# The wait doubles while resets don't help, so a device with no SIM or no plan resets hourly at most.
+# Never while driving: qcomgpsd reads the GPS off the modem and isn't restarted until the next drive.
+OFFLINE_RESET_MIN, OFFLINE_RESET_MAX = 300.0, 3600.0
+LTE_SCRIPT = "/usr/comma/lte/lte.sh"  # AGNOS: pulses the modem's reset and power pins until it's on USB
+LTE_SCRIPT_TIMEOUT = 120.0
 
 
 class PPPSession:
@@ -233,6 +258,9 @@ class Modem:
     self._modem_restarting = False
     self._apn = ""  # blank = network-provided via PCO
     self._roaming_allowed = True
+    self._initializing = False  # see _at
+    self._offline_since: float | None = None
+    self._reset_after = OFFLINE_RESET_MIN
     self.running = True
     self.S = INITIAL_STATE.copy()
 
@@ -275,12 +303,13 @@ class Modem:
     os.chmod(f.name, 0o644)
     os.replace(f.name, STATE_PATH)
 
-  def _at(self, cmd):
-    """Send AT command, return response lines. [] on error or if LPA holds port."""
+  def _at(self, cmd, wait: float | None = None):
+    """Send AT command, return response lines. [] on error, or if another process (LPA, qcomgpsd) holds the port
+    for longer than `wait`: by default no time at all, or INIT_LOCK_WAIT while initializing."""
+    if wait is None:
+      wait = INIT_LOCK_WAIT if self._initializing else 0.0
     fd = os.open(AT_LOCK, os.O_CREAT | os.O_RDWR, 0o666)
-    try:
-      fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
+    if not _lock(fd, wait):
       os.close(fd)
       return []
     try:
@@ -380,6 +409,13 @@ class Modem:
     if not glob.glob("/dev/ttyUSB*"):
       self._modem_restarting = False  # off USB, so a requested restart has happened
       return State.INITIALIZING
+    self._initializing = True
+    try:
+      return self._initialize()
+    finally:
+      self._initializing = False
+
+  def _initialize(self):
     logging.info("port found, initializing")
     self._ppp.kill()
     self._ppp.cleanup_routes()
@@ -398,7 +434,7 @@ class Modem:
       self._at(f"AT+QSIMDET={want}")
       self._modem_restarting = True
     if self._modem_restarting:
-      self._at("AT+CFUN=1,1")  # resent each pass until the modem drops off USB: _at skips silently while LPA holds the port
+      self._at("AT+CFUN=1,1")  # resent each pass until the modem drops off USB: _at gives up if the LPA holds the port past INIT_LOCK_WAIT
       return State.INITIALIZING
 
     identity = self._read_identity()
@@ -537,6 +573,43 @@ class Modem:
     self._sim_change = False
     return State.INITIALIZING
 
+  def _check_offline(self) -> bool:
+    """Reset the modem once it has been parked without data for _reset_after. True if it was reset."""
+    if self.S["connected"]:
+      self._offline_since, self._reset_after = None, OFFLINE_RESET_MIN
+      return False
+    if self._is_cellular_disabled() or self._read_param("IsOffroad") != "1":
+      self._offline_since = None
+      return False
+    now = time.monotonic()
+    if self._offline_since is None:
+      self._offline_since = now
+      return False
+    if now - self._offline_since < self._reset_after:
+      return False
+    cloudlog.warning(f"modem: no data for {self._reset_after:.0f} s while parked, resetting the modem")
+    self._offline_since = None  # one that didn't take is retried after the next wait
+    self._reset_after = min(self._reset_after * 2, OFFLINE_RESET_MAX)
+    self._reset_modem()
+    return True
+
+  def _reset_modem(self):
+    """CFUN=1,1 restarts a modem that still answers. One that's off USB, hung, or behind a stale port link
+    has its reset and power pins pulsed instead."""
+    self._ppp.kill()
+    self._ppp.cleanup_routes()
+    if os.path.exists(AT_PORT):
+      self._at("AT+CFUN=1,1", wait=INIT_LOCK_WAIT)
+      for _ in range(100):
+        if not os.path.exists(AT_PORT):  # the link dangles once the modem drops off USB
+          return
+        time.sleep(0.1)
+    cloudlog.warning("modem: no restart over AT, pulsing the modem's reset and power pins")
+    try:
+      subprocess.run([LTE_SCRIPT, "start"], capture_output=True, timeout=LTE_SCRIPT_TIMEOUT)
+    except (OSError, subprocess.SubprocessError) as e:
+      cloudlog.error(f"modem: {LTE_SCRIPT} start failed: {e}")
+
   def _poll_signal(self) -> dict:
     v = self._atv("AT+CSQ", "+CSQ:")
     if not v:
@@ -671,6 +744,8 @@ class Modem:
         self._check_iccid(state)
         prev = state
         state = handlers[state]()
+        if self._check_offline():
+          state = State.DISCONNECTING
         if state != prev:
           self._publish_state(state=state.value)
           logging.info(f"{prev.value} -> {state.value}")
